@@ -126,6 +126,20 @@ queda una ruta; **PENDIENTE-DE-VALIDACIÓN** si falta evidencia. No inventes tes
 
 ## 6. Entrega
 
+Antes de escribir evidencia, crea `ANTIHACKER-REPORT-<timestamp>-<id>/` fuera del
+repositorio auditado y de cualquier otro checkout Git, con permisos de directorio 0700
+y archivos 0600. Comprueba la ruta resuelta y sus ancestros; si no puedes establecer
+que está fuera de Git, no guardes evidencia allí. No uses el repo de la skill como destino.
+
+Si el usuario necesita el reporte dentro del target, crea primero esa carpeta vacía y
+su `.gitignore` con `*` (se ignora también a sí mismo). Antes de escribir hallazgos,
+verifica desde la raíz del target con `git check-ignore -v -- <carpeta>/evidence.md`
+que el archivo previsto está ignorado, y con `git ls-files -- <carpeta>/` que no hay
+archivos ya versionados: ignorar no protege archivos rastreados. Si alguna comprobación
+falla, usa el destino externo. No fuerces `git add` ni publiques reportes automáticamente.
+El `.gitignore` de la skill no protege al proyecto auditado. Si el usuario pide publicar
+evidencia, prepara una copia redactada y confirma el alcance de esa publicación.
+
 Sigue [report-template.md](references/report-template.md). Incluye cobertura y exclusiones,
 revisión analizada, evidencia redactada, limitaciones de verificación y riesgo residual.
 Separa hallazgos, pendientes y recomendaciones de hardening. Una auditoría limpia

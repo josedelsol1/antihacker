@@ -65,8 +65,11 @@ o cambios de causa pueden requerir reconciliación manual. No calcules el hash d
 Para credenciales registra tipo, ubicación y exposición, nunca el valor ni la línea cruda.
 Redacta Authorization, Cookie, Set-Cookie, tokens, contraseñas y PII en capturas y requests.
 
-Guarda el reporte en una carpeta de ejecución excluida de commits accidentales. Usa
-permisos locales restrictivos cuando contenga evidencia sensible. No envíes hallazgos
+Guarda el reporte en `ANTIHACKER-REPORT-<timestamp>-<id>/` siguiendo la sección Entrega
+de SKILL.md: fuera de cualquier checkout Git por defecto, con directorio 0700 y archivos
+0600. Dentro del target, exige `.gitignore` propio con `*`, comprobación positiva de
+`git check-ignore` y ausencia de archivos rastreados mediante `git ls-files` antes de
+escribir evidencia. Si no se cumplen, usa un destino externo. No envíes hallazgos
 a servicios externos ni los publiques por el hecho de disponer de una integración.
 
 ## Procedencia

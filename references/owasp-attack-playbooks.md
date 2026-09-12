@@ -11,7 +11,7 @@ confirmar** que funcionó, y **qué NO hacer**. Solo contra el target autorizado
 Herramientas útiles (usa lo que haya disponible): `curl` para peticiones crudas, un
 **navegador real controlable** (Playwright/Puppeteer headless, o Claude in Chrome),
 `npm audit`, `nmap`/`nuclei` si están instalados, y scripts cortos en Python/Node para
-automatizar (ej. fuerza bruta con una wordlist pequeña).
+automatizar pruebas acotadas con cuentas sintéticas y el presupuesto global de SKILL.md.
 
 **Límite de `curl` que hay que tener claro:** `curl` trae el HTML pero **no ejecuta
 JavaScript**. Sirve para inyección SQL, IDOR/RLS, headers, secretos en el bundle, etc. —
@@ -26,7 +26,7 @@ CONFIRMADO-POR-CÓDIGO exige ruta estática completa; falta de evidencia es PEND
 
 ## Tabla de contenidos
 1. [Inyección SQL / NoSQL](#1-inyección-sql--nosql)
-2. [Autenticación rota & fuerza bruta](#2-autenticación-rota--fuerza-bruta)
+2. [Autenticación y abuso de credenciales](#2-autenticación-y-abuso-de-credenciales)
 3. [Arquitectura de tokens / JWT / sesión](#3-arquitectura-de-tokens--jwt--sesión)
 4. [Broken Access Control / IDOR / RLS](#4-broken-access-control--idor--rls)
 5. [XSS (Cross-Site Scripting)](#5-xss-cross-site-scripting)
@@ -154,7 +154,7 @@ cualquier cosa reflejada en la respuesta) y en cada sink de JS del cliente:
 
 **Receta de confirmación con navegador (Playwright)** — el truco es cazar el `dialog` que
 dispara `alert()`, o un canario que setee una variable global. Si el handler se dispara, hay
-ejecución de JS → CONFIRMADO:
+ejecución de JS → REPRODUCIDO:
 
 ```js
 // npm i playwright && npx playwright install chromium
@@ -174,7 +174,7 @@ const { chromium } = require('playwright');
   // (Alternativa a alert: canario. Payload = <img src=x onerror=window.__xss=1>)
   const canary = await page.evaluate(() => window.__xss === 1);
 
-  console.log('XSS ejecutado:', fired || canary);   // true = CONFIRMADO
+  console.log('XSS ejecutado:', fired || canary);   // true = REPRODUCIDO
   await browser.close();
 })();
 ```
@@ -182,7 +182,7 @@ const { chromium } = require('playwright');
 Para **XSS almacenado**, hazlo en dos pasos con dos contextos de navegador: en el primero
 autentícate como A y envía el payload por el form; en el segundo (usuario B o anónimo) navega
 a la vista donde se muestra y corre el mismo `page.on('dialog', ...)`. Si dispara al ver
-como B, es almacenado y CONFIRMADO.
+como B, es almacenado y REPRODUCIDO.
 
 **Confirmar** — el `dialog`/canario se disparó en el navegador, o tu listener recibió la
 cookie. Adjunta como evidencia el payload, la URL/campo, y el resultado del script (fired:
@@ -217,7 +217,7 @@ persistidos en el target después de la prueba — bórralos al terminar.
 
 ## 7. Security Misconfiguration
 
-La que más aparece en la práctica (video de Gabi). **Qué probar**:
+**Qué probar**:
 - **Errores verbosos**: fuerza un error (input inválido, ruta rara) → ¿la respuesta muestra
   stack trace, rutas de archivos, versión del framework, query SQL? Eso mapea la infra.
 - **Headers de seguridad ausentes**: revisa con `curl -I`: `X-Frame-Options`,
@@ -245,7 +245,7 @@ Aplica solo si la app **procesa XML** (SOAP, uploads XML, SVG, algunos formatos 
 <r>&x;</r>
 ```
 Si la respuesta incluye el contenido de `/etc/passwd` (Unix) o `C:\Windows\win.ini`
-(Windows), el parser resuelve entidades externas → CONFIRMADO. Prueba también SSRF vía
+(Windows), el parser resuelve entidades externas → REPRODUCIDO. Prueba también SSRF vía
 entidad apuntando a una URL interna.
 
 **Qué NO hacer** — no apuntes a archivos sensibles reales más allá de lo necesario para
@@ -266,7 +266,8 @@ convierte en objetos de dominio, cookies serializadas):
 
 **Confirmar** — lograste cambiar comportamiento (privilegios, lógica) manipulando la data
 deserializada. Nota: frameworks modernos suelen bloquear esto de fábrica; si no reproduce,
-márcalo SOSPECHA y recomienda validación de esquema.
+márcalo PENDIENTE si falta evidencia; si la ruta está demostrada estáticamente, usa
+CONFIRMADO-POR-CÓDIGO. Registra como HARDENING cualquier recomendación sin ruta confirmada.
 
 ---
 
@@ -288,12 +289,17 @@ Si una vuln crítica tiene PoC público y el target la usa, súbele la prioridad
 ## 11. Logging & monitoreo insuficiente
 
 **Qué probar** — esta se valida *mientras* haces los otros ataques:
-- Después de la fuerza bruta (§2) y las inyecciones (§1), pregunta: ¿la app **registró** esos
+- Después de las pruebas de autenticación (§2) y las inyecciones (§1), pregunta: ¿la app **registró** esos
   intentos? ¿Hay alertas? Si el usuario te da acceso a los logs, revisa si tus ataques
   dejaron rastro.
 - ¿Se registran eventos de auth (login, logout, fallos, cambios de permiso)?
 - ¿Los logs guardan datos sensibles en claro (passwords, tokens)? Eso es a la vez fuga (§6).
 - ¿Los logs están protegidos o cualquiera los lee?
 
-**Confirmar** — hiciste 50 intentos de login fallidos y no quedó ni un registro/alerta. La
-ausencia de detección ES el hallazgo. Severidad según qué tan ciego está el sistema.
+**Evaluar** — usa los intentos sintéticos ya realizados dentro del presupuesto global
+(por defecto, máximo 20 solicitudes por hipótesis); no generes intentos adicionales
+solo para alcanzar una cifra. Comprueba el destino de logs, latencia de ingestión,
+permisos de lectura y reglas/umbrales de alertas antes de concluir que falta registro.
+No ver una alerta en esa muestra no demuestra ausencia de detección. Si no tienes
+visibilidad suficiente, marca PENDIENTE. Distingue deficiencias de hardening de un
+fallo de seguridad confirmado y sustenta su impacto.

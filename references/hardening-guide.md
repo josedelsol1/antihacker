@@ -96,12 +96,29 @@ default.**
 - **Mass assignment**: usa allow-list de campos actualizables; nunca dejes que el body setee
   `role`/`isAdmin`.
 - **Supabase RLS (crítico para multi-tenant)**: activa RLS en **todas** las tablas con datos
-  de usuario/tenant. Política típica:
+  de usuario/tenant. Ejemplo para `public.documents` con columna `tenant_id uuid NOT NULL`:
   ```sql
-  alter table workouts enable row level security;
-  create policy "tenant_isolation" on workouts
-    for all using (box_id = (auth.jwt() ->> 'box_id')::uuid);
+  alter table public.documents enable row level security;
+  create policy "tenant_isolation" on public.documents
+    for all to authenticated
+    using (
+      tenant_id = ((select auth.jwt()) -> 'app_metadata' ->> 'tenant_id')::uuid
+    )
+    with check (
+      tenant_id = ((select auth.jwt()) -> 'app_metadata' ->> 'tenant_id')::uuid
+    );
   ```
+  Precondición: un backend confiable asigna `app_metadata.tenant_id` como UUID válido
+  después de verificar membresía; el cliente no elige libremente ese tenant. Un claim
+  ausente no autoriza filas; uno malformado puede causar error de conversión. Nunca uses
+  `user_metadata` para autorización: el usuario puede editarlo. Un claim de nivel
+  superior necesitaría un Custom Access Token Hook u otro mecanismo explícito de emisión.
+  Los cambios en metadata no actualizan JWT ya emitidos: considera expiración/renovación
+  y consulta membresías vigentes en BD si necesitas revocación inmediata. El ejemplo
+  supone un tenant activo por token; adapta usuarios multi-tenant al modelo de membresías.
+  `USING` controla filas existentes y `WITH CHECK` impide insertar/mover filas a otro
+  tenant. Revisa políticas permisivas adicionales (pueden combinarse con OR), grants
+  y roles que omiten RLS. Prueba lectura/escritura entre dos tenants y uso legítimo.
   Verifica tabla por tabla que la anon key no pueda leer filas de otro tenant. La
   `service_role key` (que salta RLS) vive **solo en el servidor**, jamás en el cliente.
 - En apps SaaS multi-tenant esta suele ser la falla de mayor impacto (un tenant leyendo
