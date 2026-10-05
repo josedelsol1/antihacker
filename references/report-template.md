@@ -6,6 +6,8 @@
 - Fecha, autorización, entorno y límites operativos cuando haya pruebas activas.
 - Commit/base/head y huellas de archivos locales relevantes; sin secretos.
 - Esfuerzo, herramientas usadas y verificación independiente real disponible.
+- Para MCP/RAG: versión/modelo/configuración relevante, identidad/tenant, permisos de
+  herramientas y revisión de descripciones/corpus; sin configuraciones que expongan secretos.
 
 ## Resumen
 
@@ -28,6 +30,8 @@ Inserta la matriz de verification-and-coverage.md, con todas las exclusiones y r
 - Causa raíz, rutas afectadas y recomendación.
 - Fix: archivos, cambios de comportamiento previstos y revisión independiente disponible.
 - Regresión: ataque original, variantes, control legítimo, pruebas ejecutadas y resultado.
+- Ejecución: retorno/errores, observación correlacionada y postcondición verificada;
+  distingue intento bloqueado, acción consumada y efecto desconocido.
 - Estado del fix: ABIERTO / PARCIAL / CORREGIDO-POR-CÓDIGO / CERRADO-REPRODUCIDO / PENDIENTE-DE-VALIDACIÓN.
 
 ## Pendientes y riesgo residual

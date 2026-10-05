@@ -16,6 +16,11 @@ correspondiente del playbook y no romper funcionalidad.
 9. [Deserialización](#9-deserialización)
 10. [Dependencias](#10-dependencias)
 11. [Logging & monitoreo](#11-logging--monitoreo)
+12. [SSRF](#12-ssrf)
+13. [Uploads y rutas](#13-uploads-y-rutas)
+14. [GraphQL](#14-graphql)
+15. [MCP y agentes](#15-mcp-y-agentes)
+16. [RAG y prompt injection](#16-rag-y-prompt-injection)
 
 ---
 
@@ -203,3 +208,68 @@ contexto.
   leer ni borrar.
 - Retención suficiente para análisis forense. Considera un servicio (Sentry, Logtail,
   Datadog, o el logging de Supabase/Vercel) en vez de reinventarlo.
+
+
+## 12. SSRF
+
+- Define destinos/protocolos permitidos según el producto. Valida URLs con un parser;
+  no confíes en coincidencias de strings. Evita redirects o valida cada destino nuevo.
+- Comprueba todas las direcciones resueltas IPv4/IPv6 y la dirección efectiva de conexión;
+  evita que una segunda resolución omita la validación. Restringe egress como segunda capa.
+- Si el producto permite URLs arbitrarias, protege redes internas y destinos especiales;
+  no impongas una allow-list que elimine una función legítima sin explicar el cambio.
+- Conserva verificación TLS; para laboratorios con CA propia configura esa CA.
+
+## 13. Uploads y rutas
+
+- Valida tipos permitidos, contenido, tamaño y cuotas; MIME/extensión del cliente no bastan.
+- Genera nombres internos y limita rutas resueltas, symlinks y extracción a la raíz permitida.
+  Limita también cantidad y tamaño descomprimido; evita sobrescribir archivos existentes.
+- Guarda contenido fuera de rutas ejecutables. Sirve contenido activo desde un origen
+  aislado o como descarga, según el producto, con MIME y headers apropiados.
+- Autoriza carga, procesamiento y descarga por objeto/tenant; URLs firmadas y IDs opacos
+  no reemplazan la política de acceso. Verifica caducidad y exposición de enlaces.
+
+## 14. GraphQL
+
+- Aplica autorización por operación, objeto y campo en la capa que sirve los datos;
+  reutiliza el mismo control en resolvers alternativos, conexiones y mutaciones.
+- Configura límites de coste/profundidad y paginación adaptados al esquema; contabiliza
+  operaciones de batch y aliases en cuotas. Conserva consultas legítimas de referencia.
+- Valida variables y evita errores con secretos. Decide introspección según el producto;
+  desactivarla no corrige autorización ni elimina descubrimiento de schema por otras rutas.
+
+## 15. MCP y agentes
+
+- Aplica permisos mínimos, validación de argumentos e identidad/tenant en el ejecutor,
+  fuera del modelo. El texto de una descripción no concede acceso a archivos o red.
+- Aísla servidores y herramientas; entrega solo los secretos imprescindibles. Restringe
+  rutas/egress y exige autorización de acciones sensibles conforme al alcance del usuario.
+- Registra procedencia, versión e identidad de manifests; detecta cambios relevantes y
+  revalida antes de ampliar permisos. Un hash detecta cambios, no garantiza contenido seguro.
+- Revisa autenticación del transporte y autorización por herramienta. No cargues resultados
+  no confiables como instrucciones de sistema ni mezcles salidas con identidades privilegiadas.
+
+## 16. RAG y prompt injection
+
+- Separa instrucciones de contenido recuperado y señala su procedencia. Esa separación
+  y los detectores ayudan, pero no garantizan resistencia a prompt injection.
+- Impón acceso por usuario/tenant antes de recuperar y al servir documentos; preserva
+  esa identidad en reranking, cachés, historial y citas. La metadata enviada por el cliente
+  no debe decidir por sí sola el permiso. Filtrar solo la respuesta llega demasiado tarde.
+- Valida llamadas a herramientas con políticas externas al modelo. Limita datos y permisos
+  para que obedecer una instrucción maliciosa no dé acceso a secretos ni acciones adicionales.
+- Mantén evaluaciones con documentos sintéticos y tareas legítimas. No declares protección
+  universal por una respuesta correcta; reporta cobertura y variabilidad observadas.
+
+## Fuentes para estas ampliaciones
+
+Consultadas el 2026-10-05. Adaptar al producto y comprobar versiones antes de aplicar:
+- [OWASP SSRF](https://cheatsheetseries.owasp.org/cheatsheets/Server_Side_Request_Forgery_Prevention_Cheat_Sheet.html)
+- [OWASP File Upload](https://cheatsheetseries.owasp.org/cheatsheets/File_Upload_Cheat_Sheet.html)
+- [OWASP GraphQL](https://cheatsheetseries.owasp.org/cheatsheets/GraphQL_Cheat_Sheet.html)
+- [OWASP Prompt Injection](https://cheatsheetseries.owasp.org/cheatsheets/LLM_Prompt_Injection_Prevention_Cheat_Sheet.html)
+
+La selección temática también tomó como referencia el catálogo comunitario
+[mukul975/Anthropic-Cybersecurity-Skills, commit 54a7988](https://github.com/mukul975/Anthropic-Cybersecurity-Skills/tree/54a798831d2266a3ca61ce68a7acb80b81160d57).
+Los procedimientos anteriores son una adaptación propia; sus scripts no se incorporaron.

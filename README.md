@@ -3,7 +3,8 @@
 Skill de auditoría de seguridad para agentes de programación. Combina análisis de
 código, modelo de amenazas, verificación independiente y pruebas dinámicas autorizadas.
 Incluye un ciclo de corrección y regresión, con especial atención a autenticación,
-Next.js, Supabase y aislamiento entre tenants.
+Next.js, Supabase y aislamiento entre tenants. Incluye procedimientos para GraphQL,
+MCP, agentes, RAG, SSRF y uploads.
 
 **Autor:** José del Solar · **Licencia:** MIT
 
@@ -19,7 +20,11 @@ Su capacidad depende del modelo, las herramientas, el acceso y el entorno dispon
 - Revisar cambios de una rama, PR o commit con su contexto.
 - Mapear activos, roles, entradas y fronteras de confianza.
 - Investigar inyección, control de acceso, XSS, sesiones, configuración y dependencias.
-- Considerar SSRF, archivos, comandos, webhooks, carreras y lógica de negocio.
+- Evaluar SSRF, uploads y rutas con destinos controlados y archivos canario.
+- Revisar autorización por resolver y límites de operaciones GraphQL.
+- Auditar permisos de herramientas MCP, tool poisoning y cambios de descripciones.
+- Evaluar prompt injection en RAG y aislamiento de documentos entre tenants.
+- Considerar comandos, webhooks, carreras y lógica de negocio.
 - Verificar hipótesis por alcanzabilidad, impacto y defensas existentes.
 - Probar aplicaciones en vivo dentro de un alcance autorizado.
 - Preparar correcciones y comprobar el ataque original, variantes y uso legítimo.
@@ -147,11 +152,19 @@ inventario, refutación independiente y revisión de parches inspiradas en el
 [plugin oficial Claude Security](https://github.com/anthropics/claude-plugins-official/tree/main/plugins/claude-security).
 Es un proyecto independiente, sin afiliación ni respaldo de Anthropic u OpenAI.
 Las fuentes técnicas están en
-[verification-and-coverage.md](references/verification-and-coverage.md).
+[verification-and-coverage.md](references/verification-and-coverage.md) y
+[hardening-guide.md](references/hardening-guide.md#fuentes-para-estas-ampliaciones).
+La ampliación temática toma como referencia el catálogo comunitario
+[Anthropic-Cybersecurity-Skills](https://github.com/mukul975/Anthropic-Cybersecurity-Skills/tree/54a798831d2266a3ca61ce68a7acb80b81160d57),
+con procedimientos adaptados y sin incorporar sus scripts.
 
-La estructura de la skill se validó durante su preparación. No se ha realizado un
-benchmark comparativo ni una evaluación end-to-end contra aplicaciones vulnerables;
-la validación de formato no demuestra eficacia de detección.
+La actualización del 2026-10-05 pasó validación de estructura y enlaces locales,
+y una revisión independiente de cinco escenarios: GraphQL con timeout/acceso público,
+RAG sin recuperación del documento de prueba, MCP con autorización solo estática,
+XSS reflejado en JSON y fetch SSRF permitido por diseño. La revisión fue por lectura,
+sin ejecutar ataques contra aplicaciones. No se ha realizado un benchmark comparativo
+ni una evaluación end-to-end contra aplicaciones vulnerables; la validación de formato
+no demuestra eficacia de detección.
 
 ## Contribuir
 

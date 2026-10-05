@@ -4,7 +4,8 @@ description: >-
   Auditoría de seguridad de aplicaciones y cambios de código: modelo de amenazas,
   investigación, verificación independiente, pruebas dinámicas autorizadas y
   correcciones con regresión. Especializada en autenticación, Next.js, Supabase
-  y aislamiento entre tenants. Usar al pedir una auditoría, pentest o hardening;
+  y aislamiento entre tenants; incluye GraphQL y aplicaciones con MCP, agentes o RAG.
+  Usar al pedir una auditoría, pentest o hardening;
   no convertir trabajo ordinario de desarrollo en un pentest.
 ---
 
@@ -32,6 +33,9 @@ en él. No hagas DoS ni uses datos reales ajenos para demostrar impacto.
 Usa [verification-and-coverage.md](references/verification-and-coverage.md) para
 planear y verificar cualquier auditoría. Lee los playbooks únicamente para las
 categorías aplicables y la guía de hardening únicamente al proponer o aplicar fixes.
+En el playbook, carga §12 para SSRF, §13 para uploads/rutas, §14 para GraphQL,
+§15 para MCP/agentes y §16 para RAG/prompt injection. Estos procedimientos no autorizan
+instalar servidores, ejecutar herramientas ni enviar documentos a servicios externos.
 
 ## 1. Inventario y modelo de amenazas
 
@@ -64,6 +68,10 @@ Investiga hipótesis desde el modelo de amenazas, además de las recetas de
 path traversal, subida de archivos, inyección de comandos, lógica de negocio,
 carreras, webhooks y aislamiento multi-tenant cuando existan esas superficies.
 Una lista de categorías no equivale a cobertura completa de una edición de OWASP.
+Para agentes/RAG incluye fuentes de contenido no confiable, herramientas disponibles,
+identidad propagada y filtros de tenant; evalúa tanto la salida como las acciones.
+No instales ni ejecutes helpers de terceros por el hecho de acompañar un playbook.
+Revisa su código, procedencia y permisos; distingue examen estático de ejecución.
 
 En vivo usa cuentas/datos sintéticos y el mínimo impacto. Define antes un presupuesto
 global de solicitudes y concurrencia para todos los agentes; por defecto ejecución
@@ -89,6 +97,9 @@ vivo, propón una validación dentro del alcance activo ya autorizado; no la inv
 La evidencia debe identificar entrada, operación peligrosa, defensas y precondiciones.
 Asigna los estados de la referencia; falta de tiempo o reproducción no es falso positivo.
 No eleves severidad por una mera mala práctica o por el título de una categoría.
+Un scanner entrega hipótesis: revisa su evidencia y sus condiciones de éxito. HTTP 200,
+reflexión de texto, introspección o timeout no son veredictos. Una dependencia ausente,
+error de transporte o salida inválida deja la prueba PENDIENTE, nunca aprobada.
 Deduplica por causa raíz y ubicación sin perder rutas afectadas ni evidencia independiente.
 
 ## 4. Correcciones

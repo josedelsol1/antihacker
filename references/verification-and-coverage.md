@@ -31,6 +31,25 @@ afectados. No selecciones una base inventada ni des por revisado el resto del re
 - Integridad y dependencias: procedencia, lockfiles, pasos de CI y configuración de
   privilegios. Un advisory de dependencia necesita contexto de uso para estimar impacto.
 
+## Interpretación de herramientas y controles
+
+Registra por prueba: hipótesis, permiso esperado, control legítimo, estímulo, ejecución,
+observación y conclusión. Conserva errores separados de hallazgos: dependencia ausente,
+timeout, fallo de transporte, salida inválida o retorno no exitoso son PENDIENTE.
+Un reporte vacío solo significa cero hallazgos si las pruebas previstas se ejecutaron
+con cobertura suficiente; nunca convierte fallos de ejecución en aprobación.
+
+Comprueba efectos y postcondiciones cuando el resultado importa: un comando de contención,
+borrado o cambio de política no tuvo éxito solo porque fue invocado. Registra retorno,
+evidencia observable y verificación pendiente. No repitas acciones fallidas fuera del
+presupuesto o del alcance. Revisa TLS y redirects sin enviar credenciales a otro origen.
+
+Para MCP/RAG registra componente, fuente no confiable, identidad, permiso de herramienta,
+revisión de descripción/modelo y trazas disponibles. Distingue intento bloqueado, acción
+consumada y resultado desconocido. El criterio es una política concreta violada; no un
+keyword, puntaje de detector o respuesta extraña. Variaciones de modelo pueden requerir
+repeticiones acotadas; declara la muestra y no extrapoles inmunidad universal.
+
 ## Tres lentes de refutación
 
 1. **Alcanzabilidad**: quién controla la entrada y cómo llega a la operación sensible.
@@ -80,3 +99,17 @@ revisión de parches y seguimiento de revisión. Fuentes consultadas el 2026-09-
 - https://github.com/anthropics/claude-plugins-official/blob/main/plugins/claude-security/agents/scan-verifier.md
 - https://supabase.com/docs/guides/auth/server-side/advanced-guide
 - https://supabase.com/docs/guides/auth/sessions
+
+
+## Mantenimiento y validación de esta skill
+
+Al modificar la skill, reutiliza sus referencias y conserva carga por categoría.
+Valida frontmatter con el validador de skills disponible, comprueba enlaces locales y
+anchors de los índices, y revisa que entrypoint/playbooks/hardening compartan límites
+compatibles. No presentes esos controles estructurales como prueba de calidad técnica.
+
+Para cambios de criterio, evalúa solicitudes realistas en una copia aislada, sin targets
+activos ni secretos: prueba incompleta, resultado positivo con defensa existente y un
+control legítimo. Un revisor independiente debe interpretar los casos sin recibir el
+veredicto esperado. Ajusta solo lo sustentado por el comportamiento observado. Si no
+hay revisor disponible, registra la limitación. No añadas un runtime o scanner por defecto.
