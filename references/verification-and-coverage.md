@@ -30,6 +30,14 @@ afectados. No selecciones una base inventada ni des por revisado el resto del re
   vinculación de cuentas; usa eventos y cuentas de prueba.
 - Integridad y dependencias: procedencia, lockfiles, pasos de CI y configuración de
   privilegios. Un advisory de dependencia necesita contexto de uso para estimar impacto.
+  Ver hardening §20.
+- Supabase más allá de RLS: grants por columna, funciones `security definer` expuestas
+  por RPC, vistas sin `security_invoker`, buckets de Storage y canales Realtime.
+  Ver hardening §17.
+- Next.js: cada Server Action y route handler como endpoint público con su propio
+  control de sesión, rol y pertenencia; el middleware no basta. Ver hardening §18.
+- Redirects y caché: parámetros de retorno tras auth, URLs de correos construidas desde
+  `Host`, respuestas personalizadas cacheadas por CDN/ISR y framing. Ver hardening §19.
 
 ## Interpretación de herramientas y controles
 

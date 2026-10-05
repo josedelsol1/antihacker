@@ -21,6 +21,10 @@ correspondiente del playbook y no romper funcionalidad.
 14. [GraphQL](#14-graphql)
 15. [MCP y agentes](#15-mcp-y-agentes)
 16. [RAG y prompt injection](#16-rag-y-prompt-injection)
+17. [Supabase: columnas, funciones, vistas y Storage](#17-supabase-columnas-funciones-vistas-y-storage)
+18. [Next.js: autorización en el servidor](#18-nextjs-autorización-en-el-servidor)
+19. [Redirects y caché](#19-redirects-y-caché)
+20. [CI/CD y cadena de suministro](#20-cicd-y-cadena-de-suministro)
 
 ---
 
@@ -262,6 +266,116 @@ contexto.
 - Mantén evaluaciones con documentos sintéticos y tareas legítimas. No declares protección
   universal por una respuesta correcta; reporta cobertura y variabilidad observadas.
 
+## 17. Supabase: columnas, funciones, vistas y Storage
+
+RLS decide qué **filas** ve o modifica un rol; no decide qué **columnas** ni protege
+objetos que se ejecutan con otros privilegios. Revisa estas cuatro piezas además de las
+políticas de tabla.
+
+- **Columnas sensibles**: si una política permite al usuario actualizar "su" fila, también
+  puede cambiar `role`, `plan`, `tenant_id`, `credits` o `is_verified` salvo que lo impidas.
+  Opciones: grants por columna (`revoke update on t from authenticated;` seguido de
+  `grant update (nombre, avatar_url) on t to authenticated;`), mover los campos
+  privilegiados a una tabla que solo escribe el servidor, o un trigger que rechace el
+  cambio. Para lectura, no expongas columnas internas en tablas legibles por el cliente.
+- **Funciones `security definer`**: se ejecutan con los privilegios del dueño; pueden
+  omitir RLS según el rol dueño, propiedad de tablas, `BYPASSRLS` y `FORCE ROW LEVEL SECURITY`.
+  No declares bypass solo por `prosecdef`. Úsalas solo cuando haga falta; dentro,
+  comprueba identidad y membresía para operaciones que requieran acceso privado,
+  fija `set search_path = ''` y califica los objetos por esquema. Verifica esquemas
+  expuestos y grants efectivos:
+  las funciones de `public` pueden ser accesibles vía `/rest/v1/rpc` según esa configuración.
+  Revoca `execute` de `PUBLIC` y de roles que no deban ejecutarlas, incluyendo grants
+  directos/heredados; concede solo lo necesario y revisa privilegios por defecto. Prefiere
+  `security invoker` si la función no necesita saltarse RLS.
+- **Vistas**: por defecto, permisos y políticas de las tablas base se evalúan con el
+  dueño de la vista, que puede omitir RLS según sus privilegios. No asumas que se aplican
+  los permisos del usuario que consulta. En Postgres 15+ créalas
+  `with (security_invoker = true)`, o colócalas en un esquema no expuesto por la API.
+  Revisa también las vistas materializadas, que no admiten RLS.
+- **Storage**: los buckets se protegen con políticas sobre `storage.objects`. Un bucket
+  público sirve sus archivos a cualquiera que conozca la ruta. Usa buckets privados con
+  URLs firmadas de vida corta para documentos de usuarios y ata la ruta al tenant o
+  usuario (`(storage.foldername(name))[1] = auth.uid()::text` o equivalente por tenant).
+- **Realtime**: revisa autorización de Postgres Changes por evento. La entrega de
+  eventos DELETE no aplica RLS como INSERT/UPDATE; verifica payloads y limitaciones
+  de la versión antes de asumir aislamiento. Esto no elimina RLS del DELETE SQL.
+  Broadcast/presence con datos privados necesitan canales privados y políticas propias;
+  el nombre del canal no autoriza al suscriptor. No expongas eventos de otro tenant.
+
+**Verificación**: con dos usuarios de tenants distintos, intenta cada operación permitida
+por la UI y comprueba que los campos privilegiados no cambian, que cada RPC expuesta
+rechaza a quien no corresponde y que cada vista devuelve solo filas propias. Revisa en el
+esquema (`pg_proc.prosecdef`, `pg_class.reloptions`, grants de columna) en vez de suponer.
+
+## 18. Next.js: autorización en el servidor
+
+- **Server Actions y route handlers son endpoints públicos.** Cualquier cliente puede
+  invocarlos directamente aunque la UI no muestre el botón. Define qué operaciones
+  son públicas; las privadas deben validar sesión, rol y pertenencia antes de actuar.
+- **No dependas solo del middleware** para autorizar: es una capa de redirección y ha
+  tenido fallos de omisión. Repite la comprobación cerca del dato (acción, handler o RLS).
+- Valida la entrada de cada acción con un esquema (zod) y usa allow-list de campos.
+- En Server Components no pases al cliente objetos completos de BD; selecciona los campos
+  que la vista necesita. Lo que llega como prop termina en el HTML o en el payload RSC.
+- Usa `server-only` en módulos que leen secretos o crean el cliente con `service_role`,
+  para que un import accidental desde el cliente falle en build.
+
+**Verificación**: inventaría todas las Server Actions y route handlers (búsqueda de
+`'use server'` y `app/**/route.ts`) y registra para cada uno qué control de sesión, rol y
+pertenencia aplica. La falta de control es un hallazgo cuando permite acceder a datos
+privados o actuar fuera de permisos; una operación deliberadamente pública no lo es.
+
+## 19. Redirects y caché
+
+- **Redirects tras login, logout o reset**: un parámetro tipo `next`, `redirect` o
+  `returnTo` debe aceptar solo rutas relativas internas o una allow-list de orígenes.
+  Rechaza URLs absolutas a otros dominios y variantes que empiecen con `//`.
+  En Supabase Auth configura las *Redirect URLs* permitidas de forma concreta (sin
+  comodines amplios) y no construyas `redirectTo` con el header `Host` de la petición.
+- **Enlaces en correos** (reset, invitaciones, magic links): genera la URL base desde
+  configuración del servidor, nunca desde `Host` o `X-Forwarded-Host` del request.
+- **Caché de respuestas personalizadas**: páginas o APIs que dependen de la sesión deben
+  evitar caché compartida sin aislamiento por identidad. Usa `Cache-Control: private,
+  no-store` como opción conservadora; revisa ISR/`revalidate` y caché de CDN según
+  versión y configuración, separando datos públicos de respuestas personalizadas. Revisa en Next.js qué rutas son estáticas en el build: una página
+  con datos de usuario prerenderizada o cacheada puede servirse a otra persona.
+  Nunca caches una respuesta que incluya `Set-Cookie`.
+- **Framing**: define `frame-ancestors` en la CSP (o `X-Frame-Options`) para impedir que
+  otro sitio embeba pantallas con acciones sensibles.
+- **CSP con terceros** (widgets de chat, analítica, pagos): agrega cada origen de forma
+  explícita, prueba primero con `Content-Security-Policy-Report-Only` y revisa la consola
+  antes de aplicar. Un comodín amplio para que funcione un widget anula buena parte de la CSP.
+
+**Verificación**: revisa headers de las rutas autenticadas desde dos sesiones distintas y
+confirma que la CDN no sirve a una lo generado para la otra; prueba el parámetro de
+redirect con una URL externa propia y confirma que se rechaza.
+
+## 20. CI/CD y cadena de suministro
+
+- **GitHub Actions**: declara `permissions:` mínimos por workflow (por defecto solo
+  lectura). No combines `pull_request_target` con checkout y ejecución del código del PR.
+  No interpoles campos controlados por terceros (títulos, ramas, comentarios) directamente
+  en `run:`; pásalos como variables de entorno. Fija actions de terceros a un SHA.
+- **Secretos de CI y hosting**: usa OIDC en vez de llaves de larga vida cuando el proveedor
+  lo soporte. En Vercel separa variables de Production y Preview: un deploy de preview de
+  una rama no debería tener acceso a la `service_role` de producción.
+- **Escaneo de secretos** sobre el historial completo (gitleaks o el de GitHub), no solo el
+  último commit. Un secreto borrado en un commit posterior sigue expuesto y debe rotarse.
+- **Dependencias**: lockfile versionado e instalación reproducible (`npm ci` /
+  `pnpm install --frozen-lockfile`). Antes de agregar un paquete verifica nombre exacto,
+  autor y antigüedad (typosquatting). Si usas un scope privado, configura el registry del
+  scope para que no se resuelva desde el registro público (dependency confusion).
+  Revisa qué paquetes nuevos traen scripts `postinstall`.
+- Antes de instalar herramientas o repos de terceros, revisa procedencia, código de
+  instalación, dependencias, permisos y efectos; aísla la ejecución y respeta la autorización.
+  Si está disponible, `auditar-antes-de-instalar` puede ayudar; no es una dependencia
+  obligatoria ni su disponibilidad concede permiso para instalar.
+
+**Verificación**: revisión estática de `.github/workflows/`, `vercel.json`/variables del
+proyecto, `package.json` y lockfile. No hagas push de workflows ni dispares pipelines para
+"probar" una hipótesis sin autorización expresa.
+
 ## Fuentes para estas ampliaciones
 
 Consultadas el 2026-10-05. Adaptar al producto y comprobar versiones antes de aplicar:
@@ -269,6 +383,14 @@ Consultadas el 2026-10-05. Adaptar al producto y comprobar versiones antes de ap
 - [OWASP File Upload](https://cheatsheetseries.owasp.org/cheatsheets/File_Upload_Cheat_Sheet.html)
 - [OWASP GraphQL](https://cheatsheetseries.owasp.org/cheatsheets/GraphQL_Cheat_Sheet.html)
 - [OWASP Prompt Injection](https://cheatsheetseries.owasp.org/cheatsheets/LLM_Prompt_Injection_Prevention_Cheat_Sheet.html)
+- [Supabase: Database Functions](https://supabase.com/docs/guides/database/functions) y
+  [Row Level Security](https://supabase.com/docs/guides/database/postgres/row-level-security)
+- [PostgreSQL: Row Security](https://www.postgresql.org/docs/current/ddl-rowsecurity.html)
+- [Supabase: Realtime Postgres Changes](https://supabase.com/docs/guides/realtime/postgres-changes)
+- [Supabase: Storage Access Control](https://supabase.com/docs/guides/storage/security/access-control)
+- [Next.js: Data Security](https://nextjs.org/docs/app/guides/data-security)
+- [GitHub: Security hardening for GitHub Actions](https://docs.github.com/en/actions/security-for-github-actions/security-guides/security-hardening-for-github-actions)
+- [OWASP Unvalidated Redirects](https://cheatsheetseries.owasp.org/cheatsheets/Unvalidated_Redirects_and_Forwards_Cheat_Sheet.html)
 
 La selección temática también tomó como referencia el catálogo comunitario
 [mukul975/Anthropic-Cybersecurity-Skills, commit 54a7988](https://github.com/mukul975/Anthropic-Cybersecurity-Skills/tree/54a798831d2266a3ca61ce68a7acb80b81160d57).

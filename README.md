@@ -4,7 +4,7 @@ Skill de auditoría de seguridad para agentes de programación. Combina análisi
 código, modelo de amenazas, verificación independiente y pruebas dinámicas autorizadas.
 Incluye un ciclo de corrección y regresión, con especial atención a autenticación,
 Next.js, Supabase y aislamiento entre tenants. Incluye procedimientos para GraphQL,
-MCP, agentes, RAG, SSRF y uploads.
+MCP, agentes, RAG, SSRF, uploads y CI/CD.
 
 **Autor:** José del Solar · **Licencia:** MIT
 
@@ -24,6 +24,10 @@ Su capacidad depende del modelo, las herramientas, el acceso y el entorno dispon
 - Revisar autorización por resolver y límites de operaciones GraphQL.
 - Auditar permisos de herramientas MCP, tool poisoning y cambios de descripciones.
 - Evaluar prompt injection en RAG y aislamiento de documentos entre tenants.
+- Revisar grants por columna, RPC, vistas, Storage y Realtime en Supabase.
+- Evaluar permisos en Server Actions y route handlers de Next.js.
+- Revisar redirects, enlaces de correo, cachés personalizadas y CSP con terceros.
+- Revisar GitHub Actions, separación Preview/Production, secretos y dependencias.
 - Considerar comandos, webhooks, carreras y lógica de negocio.
 - Verificar hipótesis por alcanzabilidad, impacto y defensas existentes.
 - Probar aplicaciones en vivo dentro de un alcance autorizado.
@@ -165,6 +169,12 @@ XSS reflejado en JSON y fetch SSRF permitido por diseño. La revisión fue por l
 sin ejecutar ataques contra aplicaciones. No se ha realizado un benchmark comparativo
 ni una evaluación end-to-end contra aplicaciones vulnerables; la validación de formato
 no demuestra eficacia de detección.
+
+Las secciones §17–§20 de hardening también se usan como checklist de inventario
+cuando aplican. Su revisión estática independiente corrigió generalizaciones sobre
+bypass de RLS, eventos DELETE de Realtime, endpoints deliberadamente públicos y
+cachés, y conservó una alternativa portable para revisar herramientas antes de
+instalarlas. No se han probado estas ampliaciones contra un proyecto real.
 
 ## Contribuir
 

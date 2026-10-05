@@ -4,7 +4,7 @@ description: >-
   Auditoría de seguridad de aplicaciones y cambios de código: modelo de amenazas,
   investigación, verificación independiente, pruebas dinámicas autorizadas y
   correcciones con regresión. Especializada en autenticación, Next.js, Supabase
-  y aislamiento entre tenants; incluye GraphQL y aplicaciones con MCP, agentes o RAG.
+  y aislamiento entre tenants; incluye GraphQL, CI/CD y aplicaciones con MCP, agentes o RAG.
   Usar al pedir una auditoría, pentest o hardening;
   no convertir trabajo ordinario de desarrollo en un pentest.
 ---
@@ -36,6 +36,9 @@ categorías aplicables y la guía de hardening únicamente al proponer o aplicar
 En el playbook, carga §12 para SSRF, §13 para uploads/rutas, §14 para GraphQL,
 §15 para MCP/agentes y §16 para RAG/prompt injection. Estos procedimientos no autorizan
 instalar servidores, ejecutar herramientas ni enviar documentos a servicios externos.
+Las §17-§20 de la guía de hardening (Supabase más allá de RLS, Server Actions de
+Next.js, redirects/caché y CI/CD) también son checklist de revisión: léelas en el
+inventario cuando apliquen. Esta carga adicional no amplía permisos de ejecución.
 
 ## 1. Inventario y modelo de amenazas
 
