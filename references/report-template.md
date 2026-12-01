@@ -5,7 +5,10 @@
 - Target y raíz absoluta; modo: código/cambios/dinámico/corrección.
 - Fecha, autorización, entorno y límites operativos cuando haya pruebas activas.
 - Commit/base/head y huellas de archivos locales relevantes; sin secretos.
-- Esfuerzo, herramientas usadas y verificación independiente real disponible.
+- Perfil (rápido/estándar/profundo), presupuesto y agentes usados, pasadas del crítico
+  de cobertura y estado final (`completo` o `incompleto` con motivo).
+- Auditorías previas leídas y qué se heredó o revalidó; si no había, decirlo.
+- Herramientas usadas, verificación independiente real y resultado del validador.
 - Para MCP/RAG: versión/modelo/configuración relevante, identidad/tenant, permisos de
   herramientas y revisión de descripciones/corpus; sin configuraciones que expongan secretos.
 
@@ -39,6 +42,12 @@ Inserta la matriz de verification-and-coverage.md, con todas las exclusiones y r
 Conserva pendientes con la evidencia faltante y siguiente paso concreto. Guarda los
 descartados en un registro separado con el motivo para evitar volver a investigarlos.
 Documenta datos sintéticos creados y limpieza pendiente. No copies secretos.
+
+## Archivos de la carpeta
+
+- `REPORT.md`: este reporte, derivado de los JSON.
+- `coverage-ledger.json` y `findings.json`: formato en ledger-and-findings.md, validados
+  con `scripts/validate-audit.mjs`. La gravedad del reporte es la de `findings.json`.
 
 ## Exportación opcional
 
