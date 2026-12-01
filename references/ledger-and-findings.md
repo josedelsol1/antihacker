@@ -109,7 +109,7 @@ propio usuario ya tiene, no cruza frontera.
 ```json
 {
   "version": 1,
-  "run_id": "2026-12-01-crossbox-a1",
+  "run_id": "2026-12-01-ejemplo-a1",
   "target": "/ruta/absoluta/del/proyecto",
   "revision": { "commit": "abc1234", "dirty": true, "fingerprints": { "app/x.ts": "sha256:..." } },
   "profile": "estándar",
@@ -152,12 +152,12 @@ propio usuario ya tiene, no cruza frontera.
 ```json
 {
   "version": 1,
-  "run_id": "2026-12-01-crossbox-a1",
+  "run_id": "2026-12-01-ejemplo-a1",
   "findings": [
     {
       "id": "AH-01",
       "fingerprint": "3f9a1c2e4b5d6a7f",
-      "title": "Un miembro puede editar socios de otro box",
+      "title": "Un usuario puede editar miembros de otro tenant",
       "category": "Broken Access Control",
       "cwe": "CWE-639",
       "evidence_status": "CONFIRMADO-POR-CÓDIGO",
