@@ -2,9 +2,13 @@
 
 ## Matriz de cobertura
 
-| Componente | Activo/frontera | Entrada/rol | Método | Estado | Evidencia o exclusión |
-|---|---|---|---|---|---|
-| área examinada | activo protegido | origen del input | estático/dinámico | revisado/parcial/pendiente/excluido | archivos o motivo |
+La fuente de verdad es `coverage-ledger.json` (formato y estados en
+[ledger-and-findings.md](ledger-and-findings.md)). En el reporte Markdown se muestra
+como tabla derivada:
+
+| Unidad | Componente | Frontera | Entrada/rol | Método | Estado | Evidencia o motivo |
+|---|---|---|---|---|---|---|
+| U-001 | área examinada | activo protegido | origen del input | estático/dinámico | revisado/parcial/pendiente/diferido/excluido | archivos o motivo |
 
 Incluye accesos anónimos, usuario A/B de distintos tenants y administrador cuando
 apliquen. No marques una carpeta cubierta por haber listado sus archivos. Las exclusiones
@@ -38,6 +42,13 @@ afectados. No selecciones una base inventada ni des por revisado el resto del re
   control de sesión, rol y pertenencia; el middleware no basta. Ver hardening §18.
 - Redirects y caché: parámetros de retorno tras auth, URLs de correos construidas desde
   `Host`, respuestas personalizadas cacheadas por CDN/ISR y framing. Ver hardening §19.
+- Ciclo de vida de datos multi-tenant: exportaciones, reportes, búsqueda, respaldos,
+  restauraciones, migraciones y borrado (¿la baja revoca accesos, sesiones, links
+  firmados y copias?). Un dato borrado que sigue en un export o en Storage es hallazgo.
+- Agotamiento de recursos compartidos: cuotas por tenant, colas, workers, límites de
+  subida y gasto en APIs pagadas (LLM, SMS, correo) disparable por un usuario o anónimo.
+  Revisar en código; no medir contra un servicio compartido.
+- Apps nativas, helpers y servicios locales: ver [native-apps.md](native-apps.md).
 
 ## Interpretación de herramientas y controles
 
@@ -80,7 +91,8 @@ contradictoria debe resolverse antes de confirmar. Documenta desacuerdos y limit
 
 Estos estados son distintos de severidad y estado del fix. No descartar por falta de
 reproducción ni convertir una recomendación en vulnerabilidad crítica.
-Usa impacto y facilidad de explotación para severidad; declara precondiciones. Si
+Solo CONFIRMADO-POR-CÓDIGO y REPRODUCIDO llevan severidad, según la escala de
+[ledger-and-findings.md](ledger-and-findings.md#gravedad); declara precondiciones. Si
 publicas una puntuación CVSS, usa una versión explícita y vector válido; no inventes
 precisión numérica. La revisión puede bajar severidad; subirla exige nueva evidencia.
 
@@ -121,3 +133,6 @@ activos ni secretos: prueba incompleta, resultado positivo con defensa existente
 control legítimo. Un revisor independiente debe interpretar los casos sin recibir el
 veredicto esperado. Ajusta solo lo sustentado por el comportamiento observado. Si no
 hay revisor disponible, registra la limitación. No añadas un runtime o scanner por defecto.
+El único script es `scripts/validate-audit.mjs`, validador estructural sin dependencias
+que solo lee los dos JSON del reporte; al cambiar formatos, actualiza también
+`scripts/validate-audit.test.mjs` y ejecuta `node --test scripts/validate-audit.test.mjs`.

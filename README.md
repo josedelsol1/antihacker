@@ -29,6 +29,10 @@ Su capacidad depende del modelo, las herramientas, el acceso y el entorno dispon
 - Revisar redirects, enlaces de correo, cachés personalizadas y CSP con terceros.
 - Revisar GitHub Actions, separación Preview/Production, secretos y dependencias.
 - Considerar comandos, webhooks, carreras y lógica de negocio.
+- Revisar ciclo de vida de datos entre tenants (exportar, respaldar, borrar) y gasto en APIs pagadas.
+- Auditar apps nativas macOS/iOS: XPC y helpers, servidores locales, WKWebView,
+  actualizaciones, entitlements, Keychain y seguridad de memoria.
+- Registrar cobertura y hallazgos en JSON, retomar auditorías previas y validar el formato.
 - Verificar hipótesis por alcanzabilidad, impacto y defensas existentes.
 - Probar aplicaciones en vivo dentro de un alcance autorizado.
 - Preparar correcciones y comprobar el ataque original, variantes y uso legítimo.
@@ -116,9 +120,12 @@ no demuestran que un arreglo funcione.
 
 ## Reportes
 
-El reporte Markdown incluye revisión analizada, cobertura y exclusiones, severidad
-justificada, evidencia redactada, verificación, correcciones y regresión. JSONL y SARIF
-son formatos opcionales descritos en la plantilla; no se incluye un exportador automático.
+Cada auditoría deja `coverage-ledger.json` (qué se revisó y qué no) y `findings.json`
+(hallazgos con estado, gravedad y revisores), validados con
+`node scripts/validate-audit.mjs <carpeta>`: un script sin dependencias que solo lee esos
+archivos y comprueba formato, estados, referencias y patrones de secretos. El reporte
+Markdown se deriva de ellos. Las auditorías siguientes leen esos archivos y continúan
+desde los pendientes. JSONL y SARIF son opcionales; no se incluye un exportador automático.
 Los reportes no se publican ni se envían a servicios externos de manera automática.
 
 ## Estructura
@@ -128,9 +135,14 @@ antihacker/
   SKILL.md
   references/
     verification-and-coverage.md
+    ledger-and-findings.md
+    native-apps.md
     owasp-attack-playbooks.md
     hardening-guide.md
     report-template.md
+  scripts/
+    validate-audit.mjs
+    validate-audit.test.mjs
   README.md
   SECURITY.md
   CONTRIBUTING.md
@@ -154,7 +166,11 @@ como evidencia; esta instrucción no constituye un sandbox frente a repositorios
 Evolución de la skill personal ExtraSecurity de José del Solar. Añade prácticas de
 inventario, refutación independiente y revisión de parches inspiradas en el
 [plugin oficial Claude Security](https://github.com/anthropics/claude-plugins-official/tree/main/plugins/claude-security).
-Es un proyecto independiente, sin afiliación ni respaldo de Anthropic u OpenAI.
+El registro de cobertura, el crítico de cobertura, las auditorías aditivas, los perfiles
+y la escala de gravedad se adaptaron de ideas de
+[cloudflare/security-audit-skill](https://github.com/cloudflare/security-audit-skill) (MIT);
+el formato, los estados y el validador son propios.
+Es un proyecto independiente, sin afiliación ni respaldo de Anthropic, OpenAI ni Cloudflare.
 Las fuentes técnicas están en
 [verification-and-coverage.md](references/verification-and-coverage.md) y
 [hardening-guide.md](references/hardening-guide.md#fuentes-para-estas-ampliaciones).
@@ -175,6 +191,11 @@ cuando aplican. Su revisión estática independiente corrigió generalizaciones 
 bypass de RLS, eventos DELETE de Realtime, endpoints deliberadamente públicos y
 cachés, y conservó una alternativa portable para revisar herramientas antes de
 instalarlas. No se han probado estas ampliaciones contra un proyecto real.
+
+La actualización del 2026-12-01 (registro JSON, validador, perfiles, auditorías previas
+y apps nativas) pasó 14 pruebas del validador, validación de frontmatter y de enlaces
+locales, y la validación de los ejemplos JSON de la documentación con el propio
+validador. No tuvo revisión independiente ni se ha usado aún en una auditoría real.
 
 ## Contribuir
 
